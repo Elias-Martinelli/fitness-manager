@@ -1,0 +1,1 @@
+{"name":"fitness-manager","version":"0.1.0","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"start":"node src/server.mjs","test":"node --test","import":"node scripts/import.mjs"},"dependencies":{"@modelcontextprotocol/sdk":"^1.25.0","@neondatabase/serverless":"^1.0.2","zod":"^4.6.7"}}

@@ -1,0 +1,12 @@
+CREATE SCHEMA IF NOT EXISTS fitness;
+SET search_path TO fitness;
+CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY,turn_id TEXT NOT NULL,role TEXT NOT NULL,timestamp DOUBLE PRECISION NOT NULL,text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,date TEXT,date_basis TEXT NOT NULL,source_message_id TEXT REFERENCES messages(id),payload JSONB NOT NULL);
+CREATE TABLE IF NOT EXISTS exercises(id TEXT PRIMARY KEY,name TEXT NOT NULL,aliases JSONB NOT NULL);
+CREATE TABLE IF NOT EXISTS observations(id TEXT PRIMARY KEY,session_id TEXT NOT NULL REFERENCES sessions(id),exercise_id TEXT NOT NULL REFERENCES exercises(id),source_message_id TEXT REFERENCES messages(id),kind TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('performed','planned','uncertain')),set_index INTEGER NOT NULL,set_type TEXT NOT NULL,load_value DOUBLE PRECISION CHECK(load_value>=0),load_unit TEXT,load_basis TEXT NOT NULL,reps DOUBLE PRECISION CHECK(reps>=0),reps_min DOUBLE PRECISION CHECK(reps_min>=0),reps_max DOUBLE PRECISION CHECK(reps_max>=reps_min),duration_seconds DOUBLE PRECISION CHECK(duration_seconds>=0),side TEXT NOT NULL,confidence TEXT NOT NULL,raw_text TEXT NOT NULL,notes TEXT,source_locator TEXT NOT NULL,extra JSONB NOT NULL,revision INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS questions(id TEXT PRIMARY KEY,session_id TEXT REFERENCES sessions(id),source_message_id TEXT REFERENCES messages(id),question TEXT NOT NULL,status TEXT NOT NULL,answer TEXT,payload JSONB NOT NULL);
+CREATE TABLE IF NOT EXISTS context(id TEXT PRIMARY KEY,source_message_id TEXT REFERENCES messages(id),category TEXT NOT NULL,text TEXT NOT NULL,payload JSONB NOT NULL);
+CREATE TABLE IF NOT EXISTS assets(id TEXT PRIMARY KEY,kind TEXT NOT NULL,payload JSONB NOT NULL);
+CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,observation_id TEXT NOT NULL REFERENCES observations(id),previous_revision INTEGER NOT NULL,reason TEXT NOT NULL,previous JSONB NOT NULL,changed_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS observation_session ON observations(session_id);
+CREATE INDEX IF NOT EXISTS observation_exercise ON observations(exercise_id);
