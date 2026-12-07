@@ -4,6 +4,7 @@ import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import {connect} from './database.mjs';
 import {observation,date} from './model.mjs';
+import {registerManagement} from './management.mjs';
 export function createServer(sql){
  const server=new McpServer({name:'fitness-manager',version:'0.1.0'});
  const register=(name,description,inputSchema,fn,write=false)=>server.registerTool(name,{description,inputSchema,annotations:{readOnlyHint:!write,destructiveHint:false,idempotentHint:true,openWorldHint:false}},async a=>{try{return {content:[{type:'text',text:JSON.stringify(await fn(a))}]};}catch{return {isError:true,content:[{type:'text',text:'Operation failed. Check inputs, connection, or revision conflict. No success is confirmed.'}]};}});
@@ -37,6 +38,7 @@ export function createServer(sql){
   const rows=await sql.query(`WITH old AS MATERIALIZED (SELECT * FROM fitness.observations WHERE id=$1 AND revision=$2 FOR UPDATE), upd AS (UPDATE fitness.observations o SET ${cols.map(c=>c+'=n.'+c).join(',')} FROM old,jsonb_populate_record(NULL::fitness.observations,$3::jsonb) n WHERE o.id=old.id RETURNING o.id), audit AS (INSERT INTO fitness.audit SELECT $4,old.id,old.revision,$5,to_jsonb(old),$6 FROM old JOIN upd USING(id) RETURNING id) SELECT id FROM audit`,[r.id,a.expected_revision,JSON.stringify(r),randomUUID(),a.reason,new Date().toISOString()]);
   if(rows.length!==1)throw new Error('Revision conflict');return {corrected:true,id:r.id,revision:r.revision};
  },true);
+ registerManagement(register,sql);
  return server;
 }
 if(process.env.FITNESS_NO_START!=='1')await createServer(connect()).connect(new StdioServerTransport());
